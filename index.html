@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Certificate Verification</title>
+  <style>
+    :root{
+      --brand: #14a44d;          /* green used for verified */
+      --brand-dark:#0e813c;
+      --ink:#0f172a;             /* slate-900 */
+      --muted:#64748b;           /* slate-500 */
+      --bg:#f5f5fb;              /* light backdrop */
+      --card:#ffffff;
+      --shadow:0 10px 30px rgba(15,23,42,.08);
+      --radius:18px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      color:var(--ink);
+      background:var(--bg);
+      display:flex;align-items:center;justify-content:center;
+    }
+    .screen{display:none; width:100%; height:100%; padding:20px;}
+    .screen.active{display:flex; align-items:center; justify-content:center;}
+
+    .card{
+      background:var(--card);
+      width:min(92vw, 560px);
+      padding:28px 28px 32px;
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      text-align:center;
+    }
+    h1,h2{margin:0 0 10px}
+    h1{font-size:clamp(22px,4.5vw,28px); font-weight:800}
+    h2{font-size:clamp(18px,4vw,22px); font-weight:700; color:var(--ink)}
+    p.lead{margin:4px 0 18px; color:var(--muted)}
+
+    /* big round check */
+    .checkwrap{display:inline-flex; align-items:center; justify-content:center; width:84px; height:84px; border-radius:999px; background:#e8f7ee; border:3px solid var(--brand); margin:8px 0 14px}
+    .checkwrap svg{width:44px; height:44px; color:var(--brand)}
+
+    .btn{
+      display:inline-block; width:100%;
+      padding:14px 16px; border-radius:12px; border:none; cursor:pointer;
+      background:var(--brand); color:#fff; font-weight:700; letter-spacing:.2px; font-size:16px;
+      transition:.15s transform ease, .15s background ease;
+    }
+    .btn:active{transform:translateY(1px)}
+    .btn:hover{background:var(--brand-dark)}
+
+    /* form */
+    .form{margin-top:8px}
+    .input{width:100%; padding:13px 14px; border:2px solid #e2e8f0; outline:none; border-radius:12px; font-size:16px}
+    .input:focus{border-color:#94a3b8; box-shadow:0 0 0 4px rgba(148,163,184,.25)}
+    .row{display:grid; gap:12px; margin-top:16px}
+    .btn-dark{background:#111827}
+    .btn-dark:hover{background:#0b1220}
+
+    /* result table */
+    .result{
+      margin-top:8px; text-align:left; border:1px solid #e5e7eb; border-radius:16px; overflow:hidden
+    }
+    .result .head{padding:14px 16px; background:#f8fafc; font-weight:700}
+    .result .item{display:flex; gap:12px; padding:12px 16px; border-top:1px solid #f1f5f9}
+    .result .key{min-width:160px; color:#475569; font-weight:600}
+    .result .val{flex:1}
+
+    .center-actions{margin-top:18px; display:flex; gap:10px; flex-wrap:wrap}
+    .btn-ghost{background:#fff; color:#111827; border:1px solid #e5e7eb}
+    .btn-ghost:hover{background:#f8fafc}
+
+    /* tiny badge */
+    .badge{display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border-radius:999px; background:#ecfdf5; color:var(--brand); font-weight:700; font-size:13px; margin-bottom:10px}
+
+    /* small screens tweaks */
+    @media (max-width:420px){
+      .result .key{min-width:130px}
+    }
+  </style>
+</head>
+<body>
+  <!-- Screen 1: Document Verified -->
+  <section id="s1" class="screen active">
+    <div class="card">
+      <div class="checkwrap" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+          <path d="M22 4 12 14.01l-3-3"/>
+        </svg>
+      </div>
+      <h1>Your Document is Verified!</h1>
+      <p class="lead">Proceed to verify the certificate number.</p>
+      <button class="btn" onclick="go(2)">CLICK HERE TO VERIFY</button>
+    </div>
+  </section>
+
+  <!-- Screen 2: Search / Input -->
+  <section id="s2" class="screen">
+    <div class="card">
+      <span class="badge">🔎 Certificate Verification</span>
+      <h2>CERTIFICATE VERIFICATION SYSTEM</h2>
+      <p class="lead">Enter your certificate number to continue.</p>
+      <div class="form">
+        <input id="cert" class="input" type="text" placeholder="Enter Certificate Number" autocomplete="off" />
+        <div class="row">
+          <button class="btn btn-dark" onclick="verify()">Search</button>
+          <button class="btn btn-ghost" onclick="go(1)">Back</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Screen 3: Result -->
+  <section id="s3" class="screen">
+    <div class="card">
+      <div class="checkwrap" id="statusIcon" aria-hidden="true">
+        <!-- will be swapped to red cross if invalid via JS -->
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+          <path d="M22 4 12 14.01l-3-3"/>
+        </svg>
+      </div>
+      <h2 id="resultTitle">Certificate Verified</h2>
+
+      <div id="resultWrap" class="result" role="table">
+        <div class="head" role="row">Certificate Details</div>
+        <div class="item" role="row"><div class="key" role="cell">Student Name</div><div class="val" id="rName" role="cell">—</div></div>
+        <div class="item" role="row"><div class="key" role="cell">Domain</div><div class="val" id="rDomain" role="cell">—</div></div>
+        <div class="item" role="row"><div class="key" role="cell">Duration</div><div class="val" id="rDuration" role="cell">—</div></div>
+        <div class="item" role="row"><div class="key" role="cell">Certificate No</div><div class="val" id="rNo" role="cell">—</div></div>
+        <div class="item" role="row"><div class="key" role="cell">Starting Date</div><div class="val" id="rStart" role="cell">—</div></div>
+        <div class="item" role="row"><div class="key" role="cell">Award Date</div><div class="val" id="rAward" role="cell">—</div></div>
+      </div>
+
+      <div class="center-actions">
+        <button class="btn" onclick="go(2)">Verify Another</button>
+        <button class="btn btn-ghost" onclick="go(1)">Home</button>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    // Simple screen router
+    function go(n){
+      document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'))
+      document.getElementById('s'+n).classList.add('active')
+      if(n===2){ setTimeout(()=>document.getElementById('cert').focus(), 50) }
+    }
+
+    // Data: two certificates as requested
+    const DB = {
+      'CS25RY90197': {
+        name: 'Satya Prakash Sahoo',
+        domain: 'Web Development Internship',
+        duration: '4 weeks',
+        start: '10/Jul/2025',
+        award: '13/Aug/2025'
+      },
+      'CS25RY86542': {
+        name: 'Biswajit Swain',
+        domain: 'Python Programming',
+        duration: '4 weeks',
+        start: '5/Jul/2025',
+        award: '8/Aug/2025'
+      }
+    }
+
+    // Verify handler
+    function verify(){
+      const raw = document.getElementById('cert').value.trim()
+      if(!raw){
+        document.getElementById('cert').focus();
+        return;
+      }
+      const rec = DB[raw]
+      const ok = Boolean(rec)
+
+      // Toggle icon style (green check or red cross)
+      const iconWrap = document.getElementById('statusIcon')
+      if(ok){
+        iconWrap.style.background = '#e8f7ee'
+        iconWrap.style.borderColor = getComputedStyle(document.documentElement).getPropertyValue('--brand')
+        iconWrap.innerHTML = `
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+            <path d="M22 4 12 14.01l-3-3"/>
+          </svg>`
+        document.getElementById('resultTitle').textContent = 'Certificate Verified'
+      } else {
+        iconWrap.style.background = '#fde8e8'
+        iconWrap.style.borderColor = '#ef4444'
+        iconWrap.innerHTML = `
+          <svg viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>`
+        document.getElementById('resultTitle').textContent = 'Certificate Not Found'
+      }
+
+      // Fill fields (or blanks)
+      document.getElementById('rName').textContent   = ok ? rec.name    : '—'
+      document.getElementById('rDomain').textContent = ok ? rec.domain  : '—'
+      document.getElementById('rDuration').textContent = ok ? rec.duration: '—'
+      document.getElementById('rNo').textContent     = raw
+      document.getElementById('rStart').textContent  = ok ? rec.start   : '—'
+      document.getElementById('rAward').textContent  = ok ? rec.award   : '—'
+
+      go(3)
+    }
+
+    // Allow pressing Enter in input to trigger verify
+    document.addEventListener('DOMContentLoaded', ()=>{
+      const inp = document.getElementById('cert')
+      inp.addEventListener('keydown', (e)=>{ if(e.key==='Enter'){ e.preventDefault(); verify(); } })
+    })
+  </script>
+</body>
+</html>
